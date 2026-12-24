@@ -1,0 +1,82 @@
+# Kabuki Ada NR：Linux RTX 4090 上的时序神经渲染
+
+[English](README.md) · [配套 wheel](wheels/) · [验证记录](evidence/) · [使用边界](docs/NOTICE.md)
+
+Linux RTX 4090 上的独立 DLSS-NR HT 网络推理实验。使用 310.9.16.0 中的 HT 参数，基于社区 PyTorch 参考实现补充时序输入、学习门控、RGB16、Cycles 运动数据和镜头验收。原分辨率运行，不用超分、插帧、替代模型或摄影调色。
+
+**跑起来的是 DLSS 5 Neural Rendering 的 HT 网络在 PyTorch 下的独立实现，不是 NVIDIA 官方运行库。** 本项目不提供 NGX ABI，不是替换 DLL。独立后端完成 192/192 帧；原厂 NGX Feature 18 未能启动，产出 0 帧，没有逐帧对照。不能推导出原厂一致性、官方支持或其他 Ada 卡的实测结论。
+
+## 安装与验收
+
+实测 Linux x86_64，Ubuntu 22.04，4090 (sm_89)，驱动 580.95.05，CPython 3.13.13，PyTorch 2.8.0+cu128，FFmpeg 4.4.2。wheel 是 Python 代码，`py3-none-any` 不代表允许 CPU 回退。依赖需另装，建议在隔离环境使用；无需 Wine、Windows 或修改系统驱动。两份 wheel 在 `wheels/`，必须一起安装，勿仅凭同名版本替换上游。
+
+```bash
+sha256sum -c SHA256SUMS
+python3 tools/verify.py
+uv venv --python 3.13 .venv
+source .venv/bin/activate
+uv pip install -r requirements-linux-py313.txt \
+  wheels/dlssnr_pytorch-0.1.0-py3-none-any.whl \
+  wheels/kabuki_ada_nr-0.1.0-py3-none-any.whl
+uv pip check
+export DLSSNR_COMPILE=0 DLSSNR_TRITON=0
+python -I -m unittest discover -v -s tests
+export MODEL=/path/to/authorized/ht.safetensors
+python tests/probe_cuda.py "$MODEL" probe-local.json
+```
+
+`MODEL` 指向用户拥有并获准用于此用途的 HT safetensors，或有相应授权的原始 DLL。DLL 路径检查文件哈希，只读取模型资源，不执行 DLL。中间权重写入临时目录后删除，建议将 `TMPDIR` 放在私有 tmpfs。safetensors 路径只检查元数据，不能证明来源，应限于可信输入。未提供也未上传模型到公共平台。
+
+```text
+310.9.16.0  SHA-256  2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f
+```
+
+先试一组按文件名排序的 RGB8 或 RGB16 PNG。各镜头必须连续，尺寸相同，输出目录须全新。没有提供向量时以 Farneback 估计反向光流，不能等同于实测的几何路径。单卡单进程，镜头之间显式重置，不支持任意镜头拼接或静止重复帧的验收。
+
+```bash
+ada-nr "$MODEL" png-shot runs/test --count 12 --profile natural --mode temporal single
+```
+
+## Blender 复现
+
+以下命令记录原实验的镜头约定，不是通用 Blender 插件。镜头顺序为眼饰、护手、莲座、全景。输入为 Blender 5.1.2 Cycles AgX、24 samples、未抖动 RGB16，非已编码 MP4。`SHOTS` 下有 `eye guard base full` 四目录，各含 `0000.png` 到 `0047.png`。`GEO` 同名目录只读 JSON、Depth 和 IndexOB EXR，**不读取其 RGB**。原场景、导出器、素材和视频不在包内。自备普通连续 PNG 可直接使用上一节的命令。
+
+```bash
+python tools/cycles_motion.py "$GEO" vectors
+ada-nr "$MODEL" "$SHOTS/guard" trials --vectors vectors/guard --start 18 --count 12 \
+  --profile natural full strong balanced neutral --mode temporal single
+ada-nr "$MODEL" "$SHOTS" film --vectors vectors --shots eye guard base full \
+  --count 48 --profile natural --mode temporal
+python tools/conform.py "$SHOTS" film natural sword-ada-ht.mp4
+python tools/compare.py "$SHOTS" film natural sword-ada-ab.mp4
+```
+
+两个编码脚本只适用于此样片。对照需 FFmpeg 的 `drawtext` 和 DejaVu Sans。`tools/verify.py --videos DIR --source "$SHOTS"` 只适用于持有原始实验 MP4 和原图的用户。无参数的 `python3 tools/verify.py` 检查随包记录与 wheel，不会重新推理或验证缺席的素材。新片用 `conform.py` 自带的逐帧检查。
+
+通用向量协议：每个非首帧对应同名 `.npz`，字段 `motion` 为 `[H,W,2]` float32，单位像素，从当前帧指向前一帧，向右、向下为正；可选 `confidence` 为 `[H,W]`，取值 0 到 1。几何脚本只适用固定相机和刚性转台，使用最邻近深度近似未抖动采样，不覆盖任意变形或复杂遮挡。实测运动可见性用深度差和物体 ID，再按色差削弱不可靠的历史。`run.json` 的 `controls` 记录上游单帧条件，运动和历史由外层单独传入，见 `mode` 和每帧记录。
+
+## 实测
+
+- 2026-12-24，单卡、容器断网推理。两个独立虚拟环境使用相同依赖缓存，两次 12 帧探针 JSON 一致；真实护手重跑 12/12 帧的 FP32 和 PNG 哈希一致。四项单测通过。`evidence/` 存输入输出摘要，不包含原图、权重或机器访问凭证。
+- 合成平移首帧与上游单帧 PyTorch 对照的 8 位最大误差 0；强度 0 和切镜重置检查通过；末帧去掉历史后 RGB MAE 0.002539（0 到 1）。这不是和原版 NGX 的对比。
+- 720 × 1280，24 fps，4 × 48 帧，8 秒。非首帧中位 407.28 ms，约 2.46 帧/秒，含网络输入输出传输和时序处理，不含 PNG、几何预计算和编码。总调用 78.37 秒。PyTorch 峰值已分配 1908.9 MiB，不是进程全部显存。适合离线制作，非实时。
+- 实际用 `natural`。高光黄度下降，眼饰和远景也变暗；效果不代表实物包浆、材质测量或鉴定。资产没有被改写。
+
+护手第 18 至 29 帧。参数按强度、局部色调、局部结构、style 排列，auto mask 关闭、skin 0、seed 0。后两列是相邻帧的增强残差按几何向量对齐后的平均绝对差，单位为 8 位色阶，越低表示改动越稳定。只能同档横向比较，小幅改动本身就更容易得低分。该指标不能证明没有拖影，也不能代表真实度。
+
+| 档位 | 参数 | 逐帧 | 时序 |
+| --- | --- | ---: | ---: |
+| neutral | .15 / .08 / .12 / 1 | .0269 | .0247 |
+| balanced | .30 / .18 / .22 / 1 | .0741 | .0747 |
+| strong | .50 / .25 / .35 / 1 | .1692 | .1607 |
+| natural | .80 / .60 / .85 / 0 | .4661 | .4499 |
+| full | 1 / 1 / 1 / 0 | .7012 | .6368 |
+
+## 来源与边界
+
+- [mauri870/dlssnr-pytorch](https://github.com/mauri870/dlssnr-pytorch/tree/a2b8a9915c8973675dea190c74f1f1ab7aa97039)，MIT，原版代码 wheel，许可证随包。上游负责模型读取和单帧网络。本项目基于其固定的内部 API；更新前必须复测。HT 是多尺度 Swin 和 ViT 网络，包含 71 个块、152 层。这里按上游参考算术模拟 FP8 舍入，不是原生 FP8 优化内核。
+- [OpenDLSS-NR-AMD 时序说明](https://github.com/spydrful/OpenDLSS-NR-AMD/blob/main/docs/frame.md) 是历史通道、五点采样、第四通道门控和 FP16 历史截断的工程参考。此处以 PyTorch 实现，另有自定义可信度、固定噪声和可见性规则，不声称复现全部厂商后处理。
+- [openNR](https://github.com/clshortfuse/openNR) 是不同的 Windows 兼容性研究，未使用其二进制或构建产物。现有社区工作不支持把本项目称作首个兼容实现。
+- [NVIDIA RTX SDK 许可](https://github.com/NVIDIA/DLSS/blob/main/LICENSE.txt) 第 4 节包含逆向、修改和技术限制相关条款。上游代码许可不覆盖 NVIDIA 模型。需另核对实际 DLL 来源、适用许可、权重使用及样片对外展示权限。自备文件不等于授权。本包没有授予 NVIDIA 资产的任何权利，未作发布或商用许可判断。
+
+重建本项目 wheel：`SOURCE_DATE_EPOCH=1767225600 uv build --wheel`。上游代码 wheel 可在上述固定提交单独 `uv build --wheel`，重建产物的 ZIP 时间戳、构建工具版本和哈希可能变化。复现测试时优先核对所附 wheel 的 SHA-256。

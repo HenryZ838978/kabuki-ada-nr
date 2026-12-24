@@ -1,0 +1,122 @@
+{
+  "backend": "kabuki-ada-nr",
+  "ngx": false,
+  "network": "ht",
+  "layers": 152,
+  "dll_sha256": "2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f",
+  "controls": {
+    "intensity": 0.8,
+    "style": 0,
+    "local_tone": 0.6,
+    "local_structure": 0.85,
+    "skin_structure": 0.0,
+    "auto_mask": false,
+    "seed": 0,
+    "depth": null,
+    "motion": null,
+    "history": null,
+    "reset": false
+  },
+  "gain": 0.73974609375,
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "sm": [
+    8,
+    9
+  ],
+  "torch": "2.8.0+cu128",
+  "cuda": "12.8",
+  "numpy": "2.2.6",
+  "cv2": "4.12.0",
+  "driver": "580.95.05",
+  "upstream_single_frame_mae_8bit": 0.0,
+  "upstream_single_frame_max_8bit": 0,
+  "zero_intensity_exact": true,
+  "reset_replay_exact": true,
+  "final_frame_ablation_mae": 0.002538572531193495,
+  "frames": [
+    {
+      "i": 0,
+      "input_sha256": "562e1066dffaa6778726fe63a6ed4acfc2fd7be937a95ff46983e07c2e1bf092",
+      "result_sha256": "3a8b191a26e3e065e7aa925010182f1ecd6981185be8fd0515d0b2f56da1f024",
+      "history_weight": 0.0,
+      "edit_mae": 0.012001857161521912
+    },
+    {
+      "i": 1,
+      "input_sha256": "14f17bcb96ee7bd7fa8e3bf694ab6b1186635fefa3490aec4fc49a419e7b9231",
+      "result_sha256": "40ebc46c6ae026d08fefc178cec5be4f029459b9adf6f6622cd9b256695d13fb",
+      "history_weight": 0.04359982907772064,
+      "edit_mae": 0.011860034428536892
+    },
+    {
+      "i": 2,
+      "input_sha256": "9d1a6150897657b1e11a2c0bcc31a88d3de2eb2fd8b7de213200b7627f1bc42c",
+      "result_sha256": "81e414525cbf309d7fdb519df43cc6b0ecdcc613a31a796b6b69b6157e8b53e7",
+      "history_weight": 0.0667613223195076,
+      "edit_mae": 0.013040701858699322
+    },
+    {
+      "i": 3,
+      "input_sha256": "cc1d2516ac2f7c0e7a9dfef14e1eeade49b1663858f84b857b434b0e055654a9",
+      "result_sha256": "bf325970e0e150f538b84f4f84db02acfe858f3fa18081f5a856a18eb45b8946",
+      "history_weight": 0.04719061031937599,
+      "edit_mae": 0.012943499721586704
+    },
+    {
+      "i": 4,
+      "input_sha256": "7d0352964eee46a29d84d4b608934b542b51a781ebc917e0eda62b42103d3e6c",
+      "result_sha256": "b7b117defdc31df7c328415106b5c334773354d73d73cf1a0a245c42b47a2fbf",
+      "history_weight": 0.04912957176566124,
+      "edit_mae": 0.013423007912933826
+    },
+    {
+      "i": 5,
+      "input_sha256": "c2473c51d91257ee33d2ea0e3e6692af7a4526e81e28cc1648d6014a21805f19",
+      "result_sha256": "4b5d5dde68b0dd4745e756f13040b84b34c017d11aa944608f85ea74b9836671",
+      "history_weight": 0.04300081729888916,
+      "edit_mae": 0.012432388961315155
+    },
+    {
+      "i": 6,
+      "input_sha256": "42192ca5292dccfc1b961edcf99b5178ceaf90a01276d711166c29af95f32182",
+      "result_sha256": "d97ef87a04fad92d81f8da4e14e5d52f3db8ee8382b01e2dd07f8a31c7fb0c11",
+      "history_weight": 0.04174629598855972,
+      "edit_mae": 0.013177145272493362
+    },
+    {
+      "i": 7,
+      "input_sha256": "db16cdca240535f94401b231c2a95d54f7e8069ff495efd5d05f06dde9495aa2",
+      "result_sha256": "ec3ddeefca838080f819d5e7e2b17043e9cbb84a89b8f23caad10a00a1a848d8",
+      "history_weight": 0.044895876199007034,
+      "edit_mae": 0.012407636269927025
+    },
+    {
+      "i": 8,
+      "input_sha256": "d276f8d59cd11abfcda3e839f8ad042bb23e305acabba30456829acb778a8b2a",
+      "result_sha256": "23c2da6813bbb945bc74be94d7640b081e95b219f1911f7755a2e95a5e68e300",
+      "history_weight": 0.039407845586538315,
+      "edit_mae": 0.012480436824262142
+    },
+    {
+      "i": 9,
+      "input_sha256": "0d9ac8caef68bbbdfdb585bb8a24b7c7ca1245b0035a9e74b66ce0bfdf289696",
+      "result_sha256": "275d1123ebc9d07902be21bad6b114b272812a1ec7ec83edebd6d7b3b2523071",
+      "history_weight": 0.05178624019026756,
+      "edit_mae": 0.011663075536489487
+    },
+    {
+      "i": 10,
+      "input_sha256": "871dc5f2961da1cde6df9d2cab665862ccf36f8c10ce4b5054a448c657e21212",
+      "result_sha256": "5195fce09e6dd309a5a1585b186c020ca91fa299d50a6b61fc13b6c0963dd9f4",
+      "history_weight": 0.05521386116743088,
+      "edit_mae": 0.01281697303056717
+    },
+    {
+      "i": 11,
+      "input_sha256": "01a9082c771e69c6dedde5be86cbbb1d86e59ed1c3c9c03213f9aed2a71eb2e1",
+      "result_sha256": "36085899911ca5445091462114c4e23a91a8c5d90e97b254afffd9c6627eb61d",
+      "history_weight": 0.05970150604844093,
+      "edit_mae": 0.012209839187562466
+    }
+  ]
+}

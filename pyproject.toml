@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kabuki-ada-nr"
+version = "0.1.0"
+description = "Experimental temporal HT renderer for CUDA using the dlssnr-pytorch reference network"
+requires-python = ">=3.13"
+dependencies = [
+    "dlssnr-pytorch==0.1.0",
+    "torch==2.8.0",
+    "numpy==2.2.6",
+    "opencv-python-headless==4.12.0.88",
+    "pillow==11.3.0",
+    "safetensors==0.6.2",
+    "packaging==25.0",
+]
+
+[project.scripts]
+ada-nr = "ada_nr.cli:main"
+
+[tool.setuptools]
+packages = ["ada_nr"]

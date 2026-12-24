@@ -1,0 +1,31 @@
+name: Wheel checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check recorded evidence, wheel contents and source parity
+        run: python tools/verify.py
+      - name: Install the pair with CPU PyTorch for tests only
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+          python -m pip install wheels/dlssnr_pytorch-0.1.0-py3-none-any.whl wheels/kabuki_ada_nr-0.1.0-py3-none-any.whl
+          python -m pip check
+      - name: Exercise the installed CLI and temporal math
+        run: |
+          ada-nr --help
+          python -I -m unittest discover -s tests -v
+      - name: Build from source
+        run: python -m pip wheel --no-deps --wheel-dir dist .
