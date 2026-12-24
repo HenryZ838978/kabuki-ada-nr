@@ -13,6 +13,9 @@
 *.npz
 *.exr
 *.png
+!/docs/media/guard.png
+*.webp
+!/docs/media/sword.webp
 *.jpg
 *.blend*
 *.mp4

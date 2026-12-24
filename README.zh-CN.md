@@ -1,18 +1,49 @@
-# Kabuki Ada NR：Linux RTX 4090 上的时序神经渲染
+# Kabuki Ada NR · Linux RTX 4090 上的时序神经渲染
 
-[English](README.md) · [配套 wheel](wheels/) · [验证记录](evidence/) · [使用边界](docs/NOTICE.md)
+[![剑：实拍、护手对位转场、三维转台。点击下载 30 秒成片。](docs/media/sword.webp)](https://github.com/HenryZ838978/kabuki-ada-nr/releases/download/v0.1.0-sword/sword-reveal-30s-v2.mp4)
 
-Linux RTX 4090 上的独立 DLSS-NR HT 网络推理实验。使用 310.9.16.0 中的 HT 参数，基于社区 PyTorch 参考实现补充时序输入、学习门控、RGB16、Cycles 运动数据和镜头验收。原分辨率运行，不用超分、插帧、替代模型或摄影调色。
+**[下载 30 秒成片 · MP4，19.7 MiB](https://github.com/HenryZ838978/kabuki-ada-nr/releases/download/v0.1.0-sword/sword-reveal-30s-v2.mp4)** · [下载 wheel](https://github.com/HenryZ838978/kabuki-ada-nr/releases/tag/v0.1.0-sword) · [安装与验收](#安装与验收) · [English](README.md)
 
-**跑起来的是 DLSS 5 Neural Rendering 的 HT 网络在 PyTorch 下的独立实现，不是 NVIDIA 官方运行库。** 本项目不提供 NGX ABI，不是替换 DLL。独立后端完成 192/192 帧；原厂 NGX Feature 18 未能启动，产出 0 帧，没有逐帧对照。不能推导出原厂一致性、官方支持或其他 Ada 卡的实测结论。
+Kabuki 用独立的 PyTorch 实现在 Linux RTX 4090 上运行 **DLSS 5 Neural Rendering 的 HT 网络**。输入 Blender Cycles 渲染序列，按运动信息对齐历史帧，输出原分辨率 RGB16 PNG。不用超分、插帧或 Wine。
+
+**这不是 NVIDIA 官方 NGX 运行库。** 实验中 NGX Feature 18 未能启动，没有官方输出可供对照。本项目不提供替换 DLL，也不代表原厂支持。两份 wheel 只含代码，推理需[自备获授权的 HT 模型](docs/NOTICE.md)。
+
+## 30 秒案例：从实拍到三维
+
+上方动图把成片的三个 10 秒片段并排播放。正片前 5 秒是手持实拍，随后推近护手。第 10 秒沿纹饰划开画面，切到角度对齐的三维模型。第 14 秒开始拉远，第 20 秒起完整旋转一周。
+
+![护手四格对照：上排是实拍参考和 Blender 灰模，下排是同一帧的 Cycles 输入与 HT 输出。](docs/media/guard.png)
+
+**哪些变化来自建模，哪些来自 HT？** 看 02，卷纹和横棱已经在灰模上。看 03 和 04，HT 处理后高光的黄色减弱，凹处更暗。下排取自[同一张转场底图](evidence/sword-v2-plate.json)的相同区域，没有历史帧，也没有叠加划屏特效。模型改的是画面，不会改写网格。实拍只能作造型参考，不能据此认定材质或包浆。
+
+## 4090 实测
+
+成片以 **30 fps 播放**，900 帧包含实拍、转场和三维镜头。连续时序推理覆盖最后 16 秒，共 **480 帧**，另有一张独立处理的转场底图。离线推理约 **2.50 帧/秒**。
+
+| 推理记录 | RGB16 输入 | 帧数 | 调用耗时 | 峰值分配 |
+| --- | --- | ---: | ---: | ---: |
+| [V2 拉远与转台](evidence/sword-v2-motion.json) | 720 × 1280 | 480 | **399.705 ms** | 1,908.9 MiB |
+| [V2 转场底图](evidence/sword-v2-plate.json) | 1152 × 2048 | 1 | 1,047.195 ms | 3,385.2 MiB |
+| [早期四镜头实验](evidence/sword-ada-ht.json) | 720 × 1280 | 4 × 48 | 407.28 ms | 1,908.9 MiB |
+
+序列耗时取各镜头去掉首帧后的中位数，底图为单次耗时。计入数据传输和时序处理，不含 Cycles、运动预处理、PNG 读写和视频编码。峰值是 PyTorch 已分配显存，不是整卡占用。
+
+V2 用 `natural` 档：强度 `0.8`、局部色调 `0.6`、局部结构 `0.85`、style `0`。首帧重置历史，后 479 帧用相机变换、物体运动、深度和物体 ID 计算运动与可见性。仅实测 RTX 4090（SM 8.9）。
 
 ## 安装与验收
 
 实测 Linux x86_64，Ubuntu 22.04，4090 (sm_89)，驱动 580.95.05，CPython 3.13.13，PyTorch 2.8.0+cu128，FFmpeg 4.4.2。wheel 是 Python 代码，`py3-none-any` 不代表允许 CPU 回退。依赖需另装，建议在隔离环境使用；无需 Wine、Windows 或修改系统驱动。两份 wheel 在 `wheels/`，必须一起安装，勿仅凭同名版本替换上游。
 
 ```bash
+git clone -b v0.1.0-sword https://github.com/HenryZ838978/kabuki-ada-nr.git
+cd kabuki-ada-nr
 sha256sum -c SHA256SUMS
 python3 tools/verify.py
+```
+
+以上校验无需显卡和模型，检查 wheel、源码和推理记录，不会重新推理。直接下载 Release 全部附件时，请用[附件校验清单](docs/RELEASE.md)。运行推理另需以下环境：
+
+```bash
 uv venv --python 3.13 .venv
 source .venv/bin/activate
 uv pip install -r requirements-linux-py313.txt \
@@ -37,9 +68,9 @@ python tests/probe_cuda.py "$MODEL" probe-local.json
 ada-nr "$MODEL" png-shot runs/test --count 12 --profile natural --mode temporal single
 ```
 
-## Blender 复现
+## 早期四镜头实验：Blender 复现
 
-以下命令记录原实验的镜头约定，不是通用 Blender 插件。镜头顺序为眼饰、护手、莲座、全景。输入为 Blender 5.1.2 Cycles AgX、24 samples、未抖动 RGB16，非已编码 MP4。`SHOTS` 下有 `eye guard base full` 四目录，各含 `0000.png` 到 `0047.png`。`GEO` 同名目录只读 JSON、Depth 和 IndexOB EXR，**不读取其 RGB**。原场景、导出器、素材和视频不在包内。自备普通连续 PNG 可直接使用上一节的命令。
+以下命令对应早期 8 秒实验，不是上面的 30 秒成片，也不是通用 Blender 插件。镜头顺序为眼饰、护手、莲座、全景。输入为 Blender 5.1.2 Cycles AgX、24 samples、未抖动 RGB16，非已编码 MP4。`SHOTS` 下有 `eye guard base full` 四目录，各含 `0000.png` 到 `0047.png`。`GEO` 同名目录只读 JSON、Depth 和 IndexOB EXR，**不读取其 RGB**。原场景、导出器、素材和早期视频不在包内。自备普通连续 PNG 可直接使用上一节的命令。
 
 ```bash
 python tools/cycles_motion.py "$GEO" vectors

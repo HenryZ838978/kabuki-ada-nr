@@ -69,12 +69,37 @@ def decode(path, expected):
     print(path.name,len(rows),"unique frames")
 
 
+def verify_sword_v2():
+    for shot, size, count in (("motion", (720, 1280), 480), ("plate", (1152, 2048), 1)):
+        run = read(f"sword-v2-{shot}.json")
+        frames = run["frames"]
+        check(run["status"] == "complete" and run["network"] == "ht" and
+              run["layers"] == 152 and run["dll_sha256"] == DLL and
+              run["gpu"] == "NVIDIA GeForce RTX 4090" and run["sm"] == [8, 9] and
+              run["mode"] == "temporal" and run["profile"] == "natural" and
+              not run["ngx"] and not run["sr"] and len(frames) == count and
+              (run["width"], run["height"]) == size, shot)
+        for i, frame in enumerate(frames):
+            check(frame["index"] == i and frame["file"] == f"{i:04}.png" and
+                  frame["input_bits"] == 16 and frame["delta_mae"] > 1e-5 and
+                  frame["reset"] == (i == 0) and
+                  (frame["history_weight"] == 0 if not i else
+                   frame["history_weight"] > 0 and frame["motion_sha256"] and
+                   frame["confidence_sha256"]), f"{shot} frame {i}")
+        for key in ("input_sha256", "png_sha256", "fp32_sha256"):
+            check(len({f[key] for f in frames}) == count, f"{shot}: {key}")
+        median = statistics.median(f["render_ms"] for f in (frames[1:] or frames))
+        check(median == run["median_render_ms"], f"{shot}: timing")
+        print("Sword V2", shot, count, "distinct frames; median ms:", median)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--videos", type=Path)
     parser.add_argument("--source", type=Path)
     a = parser.parse_args()
     verify_wheels(ROOT)
+    verify_sword_v2()
     check(sha(E/"probe.json")==sha(E/"probe-clean.json"),"clean probe")
     p = read("probe.json")
     check(p["dll_sha256"]==DLL and len(p["frames"])==12 and p["sm"]==[8,9] and

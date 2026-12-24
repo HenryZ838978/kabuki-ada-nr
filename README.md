@@ -1,38 +1,70 @@
-# Kabuki Ada NR: Temporal Neural Rendering on Linux RTX 4090
+# Kabuki Ada NR · Neural rendering on Linux RTX 4090
 
-[Wheels](wheels/) · [SHA-256](SHA256SUMS) · [RTX 4090 run](evidence/sword-ada-ht.json) · [中文实验记录](README.zh-CN.md)
+[![Sword: handheld footage, a matched wipe into the 3D guard, and a full turntable. Download the 30-second film.](docs/media/sword.webp)](https://github.com/HenryZ838978/kabuki-ada-nr/releases/download/v0.1.0-sword/sword-reveal-30s-v2.mp4)
 
-**Can the DLSS 5 Neural Rendering (DLSS-NR) HT network process a whole shot on an RTX 4090 under Linux?**
-Yes, through an independent PyTorch implementation. Kabuki adds motion-aware history to
-[dlssnr-pytorch](https://github.com/mauri870/dlssnr-pytorch/tree/a2b8a9915c8973675dea190c74f1f1ab7aa97039)
-and writes 16-bit PNGs at the input resolution. No Super Resolution, frame generation or Wine.
+**[Download the 30 s film · MP4, 19.7 MiB](https://github.com/HenryZ838978/kabuki-ada-nr/releases/download/v0.1.0-sword/sword-reveal-30s-v2.mp4)** · [Wheel release](https://github.com/HenryZ838978/kabuki-ada-nr/releases/tag/v0.1.0-sword) · [Install](#install-the-wheel-pair) · [中文](README.zh-CN.md)
 
-**This is not NVIDIA's DLSS runtime.** NGX Feature 18 did not initialize in our experiment.
-We have no vendor output for comparison, no drop-in DLL and no claim of official support.
-The two wheels contain Python code, not model weights. See [model requirements](docs/NOTICE.md).
+Kabuki runs the **DLSS 5 Neural Rendering (HT) network** on a Linux RTX 4090 using an
+independent PyTorch implementation. It takes a sequence of Blender Cycles frames, uses
+motion to carry detail across frames and writes RGB16 PNGs at the **original resolution**.
+No Super Resolution, frame generation or Wine.
 
-| One offline Blender Cycles run | Result |
-| --- | --- |
-| Device | GeForce RTX 4090, Ada Lovelace, SM 8.9 |
-| Input | 4 shots of 48 RGB16 frames, 720 x 1280 |
-| Output | 192 distinct frames, history reset at each cut |
-| Median render call, excluding first frames | **407.28 ms** (about 2.46 fps, not real time) |
-| Peak PyTorch allocation | 1,908.9 MiB, not total device memory |
+**This is not NVIDIA's NGX runtime.** Feature 18 did not initialize in our test, so we
+have no vendor frames to compare against. The wheels contain Python code only. You need
+an [authorized HT model](docs/NOTICE.md) to render.
 
-Timing includes transfers and temporal processing, not PNG I/O, motion preprocessing or video encoding.
-The 24 fps playback rate is not inference speed. Only this GPU configuration has been tested here.
+## Sword · From footage to 3D
+
+The preview plays three consecutive ten-second sections side by side. In the film, the
+camera moves into the guard at **0:05**. A wipe at **0:10** matches the handheld view
+to a Blender reconstruction. The camera pulls back at **0:14**, then the entire sword
+turns 360° from **0:20** to **0:30**.
+
+![Guard detail: live reference and clay mesh above; identical Cycles input and HT output crops below.](docs/media/guard.png)
+
+**What changed?** The scrolls and ridges are already in the clay mesh (02), modeled
+from the footage. Compare **03 and 04** for the network's contribution: the gold
+highlights are less yellow and the recesses darker. Both crops come from the same
+[transition plate](evidence/sword-v2-plate.json), with no history or wipe effect.
+The model processes pixels, not the mesh. The live reference is not ground truth for
+the lighting or material.
+
+## What ran on the 4090
+
+The **900-frame edit** combines live footage, a separately processed close-up and
+**480 distinct rendered frames**. Only the last 16 seconds are a continuous HT sequence.
+The MP4 plays at 30 fps. Inference was offline at about **2.50 fps**.
+
+| Recorded run | RGB16 input | Frames | Render call | Peak allocation |
+| --- | --- | ---: | ---: | ---: |
+| [Sword V2 · pullback and turn](evidence/sword-v2-motion.json) | 720 × 1280 | 480 | **399.705 ms** | 1,908.9 MiB |
+| [Sword V2 · transition plate](evidence/sword-v2-plate.json) | 1152 × 2048 | 1 | 1,047.195 ms | 3,385.2 MiB |
+| [Earlier four-shot test](evidence/sword-ada-ht.json) | 720 × 1280 | 4 × 48 | 407.28 ms | 1,908.9 MiB |
+
+Times are medians excluding the first frame of each shot, or the single call for the
+plate. They include transfers and temporal processing but exclude Cycles, motion
+preprocessing, PNG I/O and encoding. Allocation is PyTorch's peak, not total VRAM.
+The earlier test is a separate 24 fps edit.
+
+V2 used `natural` (intensity `0.8`, local tone `0.6`, local structure `0.85`, style `0`).
+The first frame resets history. The next 479 use motion and visibility derived from
+camera transforms, object motion, depth and object IDs. Only the RTX 4090 (SM 8.9)
+was tested here.
 
 ## Check the distribution
 
-From the repository root, with Python 3.13 and no GPU or model:
+With Git, Python 3.13 and no GPU or model:
 
 ```bash
+git clone -b v0.1.0-sword https://github.com/HenryZ838978/kabuki-ada-nr.git
+cd kabuki-ada-nr
 sha256sum -c SHA256SUMS
 python3 tools/verify.py
 ```
 
 This checks the wheels against the manifest, compares packaged Kabuki modules with the source
 and audits saved run records. It does **not** rerun the network or reconstruct private inputs.
+For files downloaded directly from the Release, see [asset checksums](docs/RELEASE.md).
 
 ## Install the wheel pair
 
@@ -77,14 +109,15 @@ so static holds are unsuitable for this motion test. Use `--shots` for separate 
 
 ## What Kabuki adds
 
-The upstream network processes one image. Kabuki reprojects the preceding result with a
+The pinned [dlssnr-pytorch reference](https://github.com/mauri870/dlssnr-pytorch/tree/a2b8a9915c8973675dea190c74f1f1ab7aa97039)
+processes one image. Kabuki reprojects the preceding result with a
 five-tap filter, rejects unreliable history using visibility and color disagreement, and feeds
 the prior into the HT network. The fourth output channel gates blending. State resets at cuts.
 
 By default, OpenCV estimates backward flow. For renderer motion use `--vectors DIR`: for
 every frame after the first, supply a matching `.npz` with `motion` (float32 `[H,W,2]`,
 **current to previous**, pixels, right/down positive) and optional `confidence` (`[H,W]`, 0 to 1).
-The recorded run used geometry, not estimated flow.
+Both recorded sequences used geometry, not estimated flow.
 [Cycles motion](tools/cycles_motion.py) and [video conform](tools/conform.py) are specific to
 the four-shot rigid turntable experiment, not general Blender importers.
 

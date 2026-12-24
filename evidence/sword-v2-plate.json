@@ -1,0 +1,53 @@
+{
+  "backend": "dlssnr-pytorch+kabuki-ht",
+  "ngx": false,
+  "sr": false,
+  "version": "0.1.0",
+  "upstream": "0.1.0",
+  "network": "ht",
+  "layers": 152,
+  "dll_sha256": "2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f",
+  "blend_scale": 0.73974609375,
+  "torch": "2.8.0+cu128",
+  "cuda": "12.8",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "sm": [
+    8,
+    9
+  ],
+  "shot": "plate",
+  "mode": "temporal",
+  "profile": "natural",
+  "controls": {
+    "intensity": 0.8,
+    "style": 0,
+    "local_tone": 0.6,
+    "local_structure": 0.85,
+    "skin_structure": 0.0,
+    "auto_mask": false,
+    "seed": 0,
+    "depth": null,
+    "motion": null,
+    "history": null,
+    "reset": false
+  },
+  "width": 1152,
+  "height": 2048,
+  "frames": [
+    {
+      "index": 0,
+      "file": "0000.png",
+      "input_bits": 16,
+      "input_sha256": "6ee375e608ecc29d4e2260867135b99c446a45fe6596971ef9534fff5f1f32c4",
+      "png_sha256": "6a32534bc5c02073b7391be8f8ac7989ca905cbc32a274eb86d4fd26f04f84a5",
+      "fp32_sha256": "02c3c65a465b66f6376e98bd4c3103dfde85184686bdfdb36a02b844e40fd8ca",
+      "history_weight": 0.0,
+      "reset": true,
+      "delta_mae": 0.018958859145641327,
+      "render_ms": 1047.195
+    }
+  ],
+  "status": "complete",
+  "peak_mib": 3385.2,
+  "median_render_ms": 1047.195
+}
